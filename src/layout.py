@@ -1,0 +1,170 @@
+import json, math, html, base64
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+(ROOT/'build').mkdir(exist_ok=True)
+routes=[]; junctions={}; equipment=[]; valves=[]; labels=[]; arrows=[]
+COLORS={'raw':'#1E6295','s1':'#3F92BA','s2':'#70B5CF','s3':'#ABD9E7','drain':'#F06A55','wash':'#168AA6','air':'#A1C6D2'}
+def route(name,kind,pts): routes.append(dict(name=name,kind=kind,points=pts))
+def dot(x,y,kind): junctions[(x,y)]=kind
+def label(name,text,x,y,w=160,h=24,size=18,bold=False,align='LEFT',color=None):
+ labels.append(dict(name=name,text=text,x=x,y=y,w=w,h=h,size=size,bold=bold,align=align,color=color))
+def valve(name,num,role,x,y,orientation='V',state='closed',tag=None):
+ valves.append(dict(name=name,num=str(num),role=role,x=x,y=y,orientation=orientation,state=state,tag=tag))
+ if tag is None:
+  tag=[x-21,y-70,42,25] if orientation=='H' else [x-54,y-52,42,20]
+ text=str(num) if name.startswith('Z') else name.split(' / ')[0][1:]+'.'+f'{int(num):02d}'
+ label(name+' / Номер',text,*tag,16 if name.startswith('Z') else 14,True,'CENTER')
+def arrow(kind,x,y,direction): arrows.append(dict(kind=kind,x=x,y=y,direction=direction))
+
+# Global headers follow the three-stage drawing, with raw-water feed only at top.
+route('К3Н / Подача сверху','raw',[(148,116),(148,142)])
+route('К3Н / Верхняя магистраль','raw',[(110,142),(825,142)])
+dot(148,142,'raw')
+route('АО / Общая линия воздуха I ступени','air',[(228,115),(1385,115)])
+route('К4Н / I → II ступень','s1',[(110,485),(1023,485)])
+route('К4Н / Спуск к II ступени','s1',[(148,485),(148,585),(996,585)])
+route('К8 / Верхний сбор сброса','drain',[(112,511),(891,511)])
+route('К8 / Общий сбор сброса','drain',[(112,511),(112,951),(60,951)])
+route('К8 / Нижний сбор сброса','drain',[(112,951),(1701,951)])
+route('К8Н / Подача промывной воды','wash',[(60,978),(1767,978)])
+route('К8Н / Подъём к I ступени','wash',[(80,978),(80,537),(957,537)])
+route('К5Н / II → III ступень','s2',[(383,925),(1024,925),(1024,850),(1008,850),(1008,790),(1024,790),(1024,585),(1892,585)])
+route('К6Н / Выход III ступени','s3',[(1273,925),(1908,925)])
+for p,k in [((148,485),'s1'),((112,511),'drain'),((112,951),'drain'),((80,978),'wash'),((1024,925),'s2')]:dot(*p,k)
+
+for j,C in enumerate([340,660,980],1):
+ name=f'Ф1.{j}';F=C-155;R=C-63;Y=310
+ equipment.append(dict(name=name,asset=0,x=C-51,y=183,w=102,h=155))
+ label(name+' / Обозначение',name,C+12,154,64,20,18,True,'CENTER')
+ route(name+' / 1 / Подача К3Н','raw',[(F,142),(F,Y)])
+ route(name+' / 1 / Вход в верх фильтра','raw',[(F,Y),(R,Y),(R,159),(C,159),(C,183)])
+ dot(F,142,'raw');dot(F,Y,'raw')
+ valve(name+' / Затвор 1',1,'Подача',C-109,Y,'H','open')
+ route(name+' / 2 / Верхний сброс в К8','drain',[(F,Y),(F,511)])
+ valve(name+' / Затвор 2',2,'Сброс сверху',F,430)
+ route(name+' / Нижний распределитель','s1',[(C-89,366),(C+114,366)])
+ route(name+' / Нижний патрубок','s1',[(C,338),(C,366)])
+ for X,n,k,target,role in [(C-89,3,'drain',511,'Сброс снизу'),(C-23,4,'wash',537,'Промывная вода'),(C+43,6,'s1',485,'Выход на II ступень')]:
+  route(name+f' / {n} / '+role,k,[(X,366),(X,target)])
+  valve(name+f' / Затвор {n}',n,role,X,430,'V','open' if n==6 else 'closed')
+  dot(X,366,'s1');dot(X,target,k)
+ dot(C,366,'s1');dot(F,511,'drain')
+ route(name+' / 5 / Воздух АО','air',[(C+114,115),(C+114,366)])
+ valve(name+' / Затвор 5',5,'Воздух',C+114,310)
+ dot(C+114,115,'air');dot(C+114,366,'s1')
+
+for stage,centers,kind in [(2,[340,620,900],'s1'),(3,[1230,1510,1790],'s2')]:
+ outkind='s2' if stage==2 else 's3'
+ for j,C in enumerate(centers,1):
+  name=f'Ф{stage}.{j}';F=C-155;R=C-63;Y=750
+  equipment.append(dict(name=name,asset=1,x=C-51,y=626,w=102,h=152))
+  label(name+' / Обозначение',name,C+12,597,64,20,18,True,'CENTER')
+  route(name+' / 1 / Подача',kind,[(F,585),(F,Y)])
+  route(name+' / 1 / Вход в верх фильтра',kind,[(F,Y),(R,Y),(R,602),(C,602),(C,626)])
+  dot(F,585,kind);dot(F,Y,kind)
+  valve(name+' / Затвор 1',1,'Подача',C-109,Y,'H','open')
+  route(name+' / 2 / Верхний сброс в К8','drain',[(F,Y),(F,951)])
+  valve(name+' / Затвор 2',2,'Сброс сверху',F,870)
+  route(name+' / Нижний распределитель',outkind,[(C-89,806),(C+43,806)])
+  route(name+' / Нижний патрубок',outkind,[(C,778),(C,806)])
+  for X,n,k,target,role in [(C-89,3,'drain',951,'Сброс снизу'),(C-23,4,'wash',978,'Промывная вода'),(C+43,5,outkind,925,'Выход')]:
+   route(name+f' / {n} / '+role,k,[(X,806),(X,target)])
+   valve(name+f' / Затвор {n}',n,role,X,870,'V','open' if n==5 else 'closed')
+   dot(X,806,outkind);dot(X,target,k)
+  dot(C,806,outkind);dot(F,951,'drain')
+
+for n,X,Y,start,end,kind,tag in [(1,110,310,142,485,'raw',[28,296,32,28]),(2,996,720,585,925,'s1',[960,660,24,25]),(3,1892,730,585,925,'s2',[1850,665,30,25])]:
+ route(f'Z{n} / Обход {n} ступени',kind,[(X,start),(X,end)])
+ valve(f'Z{n}',f'Z{n}','Обводная линия / положение неопределённо',X,Y,'V','unknown',tag)
+ dot(X,start,kind);dot(X,end,'s'+str(n))
+
+# An unconnected compressor pair, with source-scale equipment indicators.
+equipment += [dict(name='К1',asset=2,x=1450,y=165,w=80,h=61),dict(name='К2',asset=2,x=1450,y=254,w=80,h=61)]
+route('АО / Коллектор компрессоров','air',[(1385,115),(1385,285)])
+route('К1 / Выход в общую трубу АО','air',[(1385,196),(1450,196)])
+route('К2 / Выход в общую трубу АО','air',[(1385,285),(1450,285)])
+dot(1385,115,'air');dot(1385,196,'air');dot(1385,285,'air')
+label('I ступень','I СТУПЕНЬ · К3Н → К4Н',224,83,420,20,18,True)
+label('II ступень','II СТУПЕНЬ · К4Н → К5Н',205,549,430,24,18,True)
+label('III ступень','III СТУПЕНЬ · К5Н → К6Н',1075,549,500,24,18,True)
+label('К3Н / Наименование','К3Н',63,106,72,24,19,True)
+label('К3Н / Назначение','Исходная\nвода',18,182,76,42,15)
+label('АО / Наименование','АО · Воздух',690,83,190,20,17)
+label('К8 / Наименование','К8',8,939,40,20,14,True)
+label('К8Н / Наименование','К8Н',8,958,40,20,14,True)
+label('Компрессоры / Заголовок','ОБЩАЯ ПАРА КОМПРЕССОРОВ',1220,83,580,20,18,True)
+label('К1 / Обозначение','К1',1545,181,60,25,20,True,'CENTER')
+label('К2 / Обозначение','К2',1545,270,60,25,20,True,'CENTER')
+label('Компрессоры / Примечание','Общая линия\nвоздуха АО',1610,205,250,50,18)
+label('Затворы / Заголовок','ЗАТВОР: СТУПЕНЬ.ФИЛЬТР.ПОЗИЦИЯ',1220,354,630,26,20,True)
+label('Затворы / Общие назначения','01 — подача      02 — сброс сверху      03 — сброс снизу',1220,394,650,25,18)
+label('Затворы / Промывка','04 — промывная вода',1220,426,640,24,18)
+label('Затворы / I ступень','I ступень:  05 — воздух · 06 — выход',1220,458,640,24,18)
+label('Затворы / II–III ступени','II и III ступени:  05 — выход',1220,490,640,24,18)
+
+for kind,x,y,d in [('raw',148,130,'D'),('s1',175,485,'L'),('s1',165,585,'R'),('s2',1004,925,'R'),('s2',1044,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',68,978,'R'),('air',243,115,'L')]:arrow(kind,x,y,d)
+
+# Compile pipe vectors. Horizontal segments draw first; vertical crossings use
+# explicit background-backed bridge arcs. Only registered junctions are joined.
+segments=[]
+for r in routes:
+ for a,b in zip(r['points'],r['points'][1:]):
+  segments.append(dict(a=a,b=b,kind=r['kind'],name=r['name'],vertical=a[0]==b[0]))
+horiz=[s for s in segments if not s['vertical']]
+compiled=[];bridge_count=0
+color_segments=[]
+for s in sorted(segments,key=lambda z:z['vertical']):
+ a,b=s['a'],s['b'];d=f'M{a[0]} {a[1]}';masks=[]
+ if s['vertical']:
+  x=a[0];lo,hi=sorted([a[1],b[1]])
+  crosses=sorted(set(h['a'][1] for h in horiz if lo+8<h['a'][1]<hi-8 and min(h['a'][0],h['b'][0])<x<max(h['a'][0],h['b'][0]) and (x,h['a'][1]) not in junctions))
+  d=f'M{x} {lo}'
+  for y in crosses:
+   arc=f'M{x} {y-7}C{x-10} {y-7} {x-10} {y+7} {x} {y+7}'
+   masks.append(arc)
+   d+=f'L{x} {y-7}C{x-10} {y-7} {x-10} {y+7} {x} {y+7}';bridge_count+=1
+  d+=f'L{x} {hi}'
+ else:d+=f'L{b[0]} {b[1]}'
+ parts=[]
+ cuts=[];before=after=s['kind']
+ if s['vertical']:
+  if s['name'].startswith('Ф'):
+   stage=int(s['name'][1]);inlet='raw' if stage==1 else 's'+str(stage-1);outlet='s'+str(stage)
+   if ' / 2 / ' in s['name']:cuts=[430 if stage==1 else 870];before=inlet;after='drain'
+   elif ' / 3 / ' in s['name']:cuts=[430 if stage==1 else 870];before=outlet;after='drain'
+   elif ' / 4 / ' in s['name']:cuts=[430 if stage==1 else 870];before=outlet;after='wash'
+   elif ' / 5 / Воздух' in s['name']:cuts=[310];before='air';after=outlet
+  elif s['name'].startswith('Z'):
+   stage=int(s['name'][1]);cuts=[310 if stage==1 else 720 if stage==2 else 730];before='raw' if stage==1 else 's'+str(stage-1);after='s'+str(stage)
+  intervals=[lo]+[c for c in cuts if lo<c<hi]+[hi]
+  for y0,y1 in zip(intervals,intervals[1:]):
+   kind=before if not cuts or (y0+y1)/2<cuts[0] else after
+   pd=f'M{x} {y0}'
+   for cy in crosses:
+    if y0<cy<y1:pd+=f'L{x} {cy-7}C{x-10} {cy-7} {x-10} {cy+7} {x} {cy+7}'
+   pd+=f'L{x} {y1}'
+   parts.append(dict(d=pd,kind=kind))
+   color_segments.append(dict(a=(x,y0),b=(x,y1),kind=kind))
+ else:
+  parts=[dict(d=d,kind=s['kind'])]
+  color_segments.append(dict(a=a,b=b,kind=s['kind']))
+ compiled.append(dict(name=s['name'],kind=s['kind'],d=d,parts=parts,masks=masks,bounds=[min(a[0],b[0])-14,min(a[1],b[1])-8,abs(a[0]-b[0])+28,abs(a[1]-b[1])+16]))
+
+# A connected pipe may change color only at a valve or equipment boundary.
+for (x,y),kind in junctions.items():
+ connected=[]
+ for seg in color_segments:
+  (x0,y0),(x1,y1)=seg['a'],seg['b']
+  if (x0==x1==x and min(y0,y1)<=y<=max(y0,y1)) or (y0==y1==y and min(x0,x1)<=x<=max(x0,x1)):
+   connected.append(COLORS[seg['kind']])
+ assert len(set(connected))<=1, ((x,y),connected)
+
+data=dict(pipes=compiled,junctions=[dict(x=x,y=y,kind=k) for (x,y),k in junctions.items()],equipment=equipment,valves=valves,labels=labels,arrows=arrows,colors=COLORS,bridgeCount=bridge_count)
+assert len(valves)==51
+assert len([v for v in valves if v['name'].startswith('Ф1.')])==18
+assert len([v for v in valves if v['name'].startswith('Ф2.')])==15
+assert len([v for v in valves if v['name'].startswith('Ф3.')])==15
+assert len(set(v['name'] for v in valves))==51
+(ROOT/'build/layout.json').write_text(json.dumps(data,ensure_ascii=False))
+print(json.dumps(dict(valves=len(valves),equipment=len(equipment),pipes=len(compiled),bridges=bridge_count)))
