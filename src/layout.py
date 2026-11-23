@@ -13,8 +13,8 @@ def valve(name,num,role,x,y,orientation='V',state='closed',tag=None):
  valves.append(dict(name=name,num=str(num),role=role,x=x,y=y,orientation=orientation,state=state,tag=tag))
  if tag is None:
   tag=[x-21,y-70,42,25] if orientation=='H' else [x-54,y-52,42,20]
- text=str(num) if name.startswith('Z') else name.split(' / ')[0][1:]+'.'+f'{int(num):02d}'
- label(name+' / Номер',text,*tag,16 if name.startswith('Z') else 14,True,'CENTER')
+ text=str(num) if name.startswith('Z') else name.split(' / ')[0][1:].replace('.','')+str(int(num))
+ label(name+' / Номер',text,*tag,16,True,'CENTER')
 def arrow(kind,x,y,direction): arrows.append(dict(kind=kind,x=x,y=y,direction=direction))
 
 # Global headers follow the three-stage drawing, with raw-water feed only at top.
@@ -97,11 +97,11 @@ label('Компрессоры / Заголовок','ОБЩАЯ ПАРА КОМ�
 label('К1 / Обозначение','К1',1545,181,60,25,20,True,'CENTER')
 label('К2 / Обозначение','К2',1545,270,60,25,20,True,'CENTER')
 label('Компрессоры / Примечание','Общая линия\nвоздуха АО',1610,205,250,50,18)
-label('Затворы / Заголовок','ЗАТВОР: СТУПЕНЬ.ФИЛЬТР.ПОЗИЦИЯ',1220,354,630,26,20,True)
-label('Затворы / Общие назначения','01 — подача      02 — сброс сверху      03 — сброс снизу',1220,394,650,25,18)
-label('Затворы / Промывка','04 — промывная вода',1220,426,640,24,18)
-label('Затворы / I ступень','I ступень:  05 — воздух · 06 — выход',1220,458,640,24,18)
-label('Затворы / II–III ступени','II и III ступени:  05 — выход',1220,490,640,24,18)
+label('Затворы / Заголовок','ЗАТВОР XYZ: СТУПЕНЬ · ФИЛЬТР · ПОЗИЦИЯ',1220,354,630,26,18,True)
+label('Затворы / Общие назначения','1 — подача      2 — сброс сверху      3 — сброс снизу',1220,394,650,25,18)
+label('Затворы / Промывка','4 — промывная вода',1220,426,640,24,18)
+label('Затворы / I ступень','I ступень:  5 — воздух · 6 — выход',1220,458,640,24,18)
+label('Затворы / II–III ступени','II и III ступени:  5 — выход',1220,490,640,24,18)
 
 for kind,x,y,d in [('raw',148,130,'D'),('s1',175,485,'L'),('s1',165,585,'R'),('s2',1004,925,'R'),('s2',1044,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',68,978,'R'),('air',243,115,'L')]:arrow(kind,x,y,d)
 

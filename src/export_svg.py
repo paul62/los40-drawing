@@ -70,7 +70,8 @@ for e in D['equipment']:use(eq,e['asset'],e['x'],e['y'],e['name'],e['name'] in [
 valves=layer('03 / Электрозатворы — 51','valves')
 for v in D['valves']:
  horizontal=v['orientation']=='H';index=6 if horizontal else 5 if v['state']=='unknown' else 4 if v['state']=='open' else 3
- name=v['name'] if v['name'].startswith('Z') else re.sub(r'Затвор (\d+)$',lambda m:'Затвор '+m[1].zfill(2),v['name'])
+ code=v['name'].split(' / ')[0][1:].replace('.','')+str(int(v['num'])) if not v['name'].startswith('Z') else v['name']
+ name=v['name'] if v['name'].startswith('Z') else v['name'].split(' / ')[0]+' / Затвор '+code
  use(valves,index,v['x']-(23 if horizontal else 36),v['y']-(37 if horizontal else 23),name)
 
 labels=layer('04 / Подписи','labels')
