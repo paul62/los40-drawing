@@ -14,7 +14,7 @@ def n(tag,attrs=None,parent=None,**kw):
 def named(e,name):e.set('{'+I+'}label',name);return e
 root=n('svg',dict(width=1920,height=1080,viewBox='0 0 1920 1080',version='1.1'))
 n('title',parent=root).text='ЛОС-40 / Мнемосхема / 1920×1080'
-n('desc',parent=root).text='Редактируемая мнемосхема: 51 электрозатвор, 9 фильтров, 2 компрессора. Цвет труб меняется только у оборудования и затворов. 34 несоединённых пересечения показаны разрывами. Трубы под затворами отсутствуют.'
+n('desc',parent=root).text=f'Редактируемая мнемосхема: 51 электрозатвор, 9 фильтров, 2 компрессора, 6 точек измерения давления PE. Входные затворы расположены перед тройниками фильтров и верхнего сброса. Цвет труб меняется только у оборудования и затворов. {P["gaps"]} несоединённых пересечения показаны разрывами. Трубы под затворами отсутствуют.'
 defs=n('defs',parent=root)
 for key,c0,c1 in [('navy','#3B5363','#203646'),('active','#06A9FF','#0089EF')]:
  g=n('linearGradient',dict(id=key,x1=0,y1=0,x2=0,y2=1),defs)
@@ -64,9 +64,18 @@ for key,label,width,color in [('outlines','Контуры',7,None),('flows','В�
 dirs={'R':'M-7 -7L7 0L-7 7Z','L':'M7 -7L-7 0L7 7Z','D':'M-7 -7L0 7L7 -7Z'}
 for a in D['arrows']:
  named(n('path',dict(d=dirs[a['direction']],transform=f'translate({a["x"]} {a["y"]})',fill=D['colors'][a['kind']],stroke='#4D6978',stroke_width=1.2),pipes),'Направление / '+a['kind'])
+for sensor in D['pressure_sensors']:
+ tx,ty=sensor['tap'];x,y,r=sensor['x'],sensor['y'],sensor['r']
+ end_y=y-r if ty<y else y+r
+ d=f'M{tx} {ty}L{x} {end_y}'
+ group=n('g',parent=pipes);named(group,sensor['name']+' / Отбор давления')
+ n('path',dict(d=d,fill='none',stroke='#4D6978',stroke_width=4),group)
+ n('path',dict(d=d,fill='none',stroke=D['colors'][sensor['kind']],stroke_width=2),group)
 
 eq=layer('02 / Оборудование','equipment')
 for e in D['equipment']:use(eq,e['asset'],e['x'],e['y'],e['name'],e['name'] in ['К1','К2'])
+for sensor in D['pressure_sensors']:
+ named(n('circle',dict(cx=sensor['x'],cy=sensor['y'],r=sensor['r'],fill='white',stroke='#4D6978',stroke_width=1.5),eq),sensor['name'])
 valves=layer('03 / Электрозатворы — 51','valves')
 for v in D['valves']:
  horizontal=v['orientation']=='H';index=6 if horizontal else 5 if v['state']=='unknown' else 4 if v['state']=='open' else 3

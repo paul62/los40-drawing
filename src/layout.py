@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 (ROOT/'build').mkdir(exist_ok=True)
-routes=[]; junctions={}; equipment=[]; valves=[]; labels=[]; arrows=[]
+routes=[]; junctions={}; equipment=[]; valves=[]; labels=[]; arrows=[]; pressure_sensors=[]
 COLORS={'raw':'#1E6295','s1':'#3F92BA','s2':'#70B5CF','s3':'#ABD9E7','drain':'#F06A55','wash':'#168AA6','air':'#A1C6D2'}
 def route(name,kind,pts): routes.append(dict(name=name,kind=kind,points=pts))
 def dot(x,y,kind): junctions[(x,y)]=kind
@@ -16,12 +16,16 @@ def valve(name,num,role,x,y,orientation='V',state='closed',tag=None):
  text=str(num) if name.startswith('Z') else name.split(' / ')[0][1:].replace('.','')+str(int(num))
  label(name+' / Номер',text,*tag,16,True,'CENTER')
 def arrow(kind,x,y,direction): arrows.append(dict(kind=kind,x=x,y=y,direction=direction))
+def pressure(stage,side,kind,tap_x,tap_y,x,y):
+ name=f'PE / {stage} ступень / {side}'
+ pressure_sensors.append(dict(name=name,stage=stage,side=side,kind=kind,tap=[tap_x,tap_y],x=x,y=y,r=10))
+ label(name+' / Обозначение','PE',x-10,y-10,20,20,10,True,'CENTER')
 
 # Global headers follow the three-stage drawing, with raw-water feed only at top.
 route('К3Н / Подача сверху','raw',[(148,116),(148,142)])
 route('К3Н / Верхняя магистраль','raw',[(110,142),(825,142)])
 dot(148,142,'raw')
-route('АО / Общая линия воздуха I ступени','air',[(228,115),(1385,115)])
+route('АО / Общая линия воздуха I ступени','air',[(454,115),(1385,115)])
 route('К4Н / I → II ступень','s1',[(110,485),(1023,485)])
 route('К4Н / Спуск к II ступени','s1',[(148,485),(148,585),(996,585)])
 route('К8 / Верхний сбор сброса','drain',[(112,511),(891,511)])
@@ -40,7 +44,7 @@ for j,C in enumerate([340,660,980],1):
  route(name+' / 1 / Подача К3Н','raw',[(F,142),(F,Y)])
  route(name+' / 1 / Вход в верх фильтра','raw',[(F,Y),(R,Y),(R,159),(C,159),(C,183)])
  dot(F,142,'raw');dot(F,Y,'raw')
- valve(name+' / Затвор 1',1,'Подача',C-109,Y,'H','open')
+ valve(name+' / Затвор 1',1,'Подача до тройника фильтра и верхнего сброса',F,238,'V','open',[F+24,225,42,25])
  route(name+' / 2 / Верхний сброс в К8','drain',[(F,Y),(F,511)])
  valve(name+' / Затвор 2',2,'Сброс сверху',F,430)
  route(name+' / Нижний распределитель','s1',[(C-89,366),(C+114,366)])
@@ -63,7 +67,7 @@ for stage,centers,kind in [(2,[340,620,900],'s1'),(3,[1230,1510,1790],'s2')]:
   route(name+' / 1 / Подача',kind,[(F,585),(F,Y)])
   route(name+' / 1 / Вход в верх фильтра',kind,[(F,Y),(R,Y),(R,602),(C,602),(C,626)])
   dot(F,585,kind);dot(F,Y,kind)
-  valve(name+' / Затвор 1',1,'Подача',C-109,Y,'H','open')
+  valve(name+' / Затвор 1',1,'Подача до тройника фильтра и верхнего сброса',F,678,'V','open',[F+24,665,42,25])
   route(name+' / 2 / Верхний сброс в К8','drain',[(F,Y),(F,951)])
   valve(name+' / Затвор 2',2,'Сброс сверху',F,870)
   route(name+' / Нижний распределитель',outkind,[(C-89,806),(C+43,806)])
@@ -79,12 +83,21 @@ for n,X,Y,start,end,kind,tag in [(1,110,310,142,485,'raw',[28,296,32,28]),(2,996
  valve(f'Z{n}',f'Z{n}','Обводная линия / положение неопределённо',X,Y,'V','unknown',tag)
  dot(X,start,kind);dot(X,end,'s'+str(n))
 
-# An unconnected compressor pair, with source-scale equipment indicators.
+# Source-scale compressor pair connected to the common air manifold.
 equipment += [dict(name='К1',asset=2,x=1450,y=165,w=80,h=61),dict(name='К2',asset=2,x=1450,y=254,w=80,h=61)]
 route('АО / Коллектор компрессоров','air',[(1385,115),(1385,285)])
 route('К1 / Выход в общую трубу АО','air',[(1385,196),(1450,196)])
 route('К2 / Выход в общую трубу АО','air',[(1385,285),(1450,285)])
 dot(1385,115,'air');dot(1385,196,'air');dot(1385,285,'air')
+
+# Six common pressure measurements: one inlet and one outlet per stage.
+# Pressure symbols are kept in free spaces beside the associated collectors.
+pressure(1,'Вход','raw',480,142,480,180)
+pressure(1,'Выход','s1',445,485,445,447)
+pressure(2,'Вход','s1',510,585,510,620)
+pressure(2,'Выход','s2',695,925,695,907)
+pressure(3,'Вход','s2',1400,585,1400,620)
+pressure(3,'Выход','s3',1585,925,1585,907)
 label('I ступень','I СТУПЕНЬ · К3Н → К4Н',224,83,420,20,18,True)
 label('II ступень','II СТУПЕНЬ · К4Н → К5Н',205,549,430,24,18,True)
 label('III ступень','III СТУПЕНЬ · К5Н → К6Н',1075,549,500,24,18,True)
@@ -103,7 +116,7 @@ label('Затворы / Промывка','4 — промывная вода',12
 label('Затворы / I ступень','I ступень:  5 — воздух · 6 — выход',1220,458,640,24,18)
 label('Затворы / II–III ступени','II и III ступени:  5 — выход',1220,490,640,24,18)
 
-for kind,x,y,d in [('raw',148,130,'D'),('s1',175,485,'L'),('s1',165,585,'R'),('s2',1004,925,'R'),('s2',1044,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',68,978,'R'),('air',243,115,'L')]:arrow(kind,x,y,d)
+for kind,x,y,d in [('raw',148,130,'D'),('s1',175,485,'L'),('s1',165,585,'R'),('s2',1004,925,'R'),('s2',1044,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',68,978,'R')]:arrow(kind,x,y,d)
 
 # Compile pipe vectors. Horizontal segments draw first; vertical crossings use
 # explicit background-backed bridge arcs. Only registered junctions are joined.
@@ -160,7 +173,7 @@ for (x,y),kind in junctions.items():
    connected.append(COLORS[seg['kind']])
  assert len(set(connected))<=1, ((x,y),connected)
 
-data=dict(pipes=compiled,junctions=[dict(x=x,y=y,kind=k) for (x,y),k in junctions.items()],equipment=equipment,valves=valves,labels=labels,arrows=arrows,colors=COLORS,bridgeCount=bridge_count)
+data=dict(pipes=compiled,junctions=[dict(x=x,y=y,kind=k) for (x,y),k in junctions.items()],equipment=equipment,valves=valves,labels=labels,arrows=arrows,pressure_sensors=pressure_sensors,colors=COLORS,bridgeCount=bridge_count)
 assert len(valves)==51
 assert len([v for v in valves if v['name'].startswith('Ф1.')])==18
 assert len([v for v in valves if v['name'].startswith('Ф2.')])==15
