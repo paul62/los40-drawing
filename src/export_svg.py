@@ -14,13 +14,13 @@ def n(tag,attrs=None,parent=None,**kw):
 def named(e,name):e.set('{'+I+'}label',name);return e
 root=n('svg',dict(width=1920,height=1080,viewBox='0 0 1920 1080',version='1.1'))
 n('title',parent=root).text='ЛОС-40 / Мнемосхема / 1920×1080'
-n('desc',parent=root).text=f'Редактируемая мнемосхема: 51 электрозатвор, 9 фильтров, 2 компрессора, {len(D["pressure_sensors"])} точки измерения давления PE: вход, общие точки между I–II и II–III ступенями, выход. Входные затворы расположены перед тройниками фильтров и верхнего сброса. Цвет труб меняется только у оборудования и затворов. {P["gaps"]} несоединённых пересечения показаны разрывами. Трубы под затворами отсутствуют.'
+n('desc',parent=root).text=f'Редактируемая мнемосхема: 51 электрозатвор, 9 фильтров, 1 компрессор К1, 2 дозатора СД1/СД2 в исходную воду, {len(D["pressure_sensors"])} точек измерения давления PE: на входе и выходе каждой ступени. Входные затворы расположены перед тройниками фильтров и верхнего сброса. Цвет труб меняется только у оборудования и затворов. {P["gaps"]} несоединённых пересечения показаны разрывами. Трубы под затворами отсутствуют.'
 defs=n('defs',parent=root)
 for key,c0,c1 in [('navy','#3B5363','#203646'),('active','#06A9FF','#0089EF')]:
  g=n('linearGradient',dict(id=key,x1=0,y1=0,x2=0,y2=1),defs)
  n('stop',dict(offset=0,stop_color=c0),g);n('stop',dict(offset=1,stop_color=c1),g)
-files=['WTP_filters_F1_1_on.png','WTP_filters_F2_1_on.png','WTP_compressors_K1_off.png','WTP_valves_vertical_complete_closed_off.png','WTP_valves_vertical_complete_open_off.png','WTP_valves_vertical_complete_unknown_off.png','WTP_valves_horizontal_complete_open_off.png','user.png']
-sizes=[(102,155),(102,152),(80,61),(51,46),(51,46),(51,46),(46,50),(48,48)]
+files=['WTP_filters_F1_1_on.png','WTP_filters_F2_1_on.png','WTP_compressors_K1_off.png','WTP_valves_vertical_complete_closed_off.png','WTP_valves_vertical_complete_open_off.png','WTP_valves_vertical_complete_unknown_off.png','WTP_valves_horizontal_complete_open_off.png','user.png','WTP_dosing_SD1_off.png','WTP_dosing_SD2_off.png']
+sizes=[(102,155),(102,152),(80,61),(51,46),(51,46),(51,46),(46,50),(48,48),(50,135),(50,135)]
 base=ROOT/'assets'
 for j,f in enumerate(files):
  w,h=sizes[j];im=n('image',dict(id=f'asset{j}',width=w,height=h),defs)
@@ -88,7 +88,7 @@ for l in D['labels']:
  if l['name'].endswith(' / Номер'):rect(labels,l['x'],l['y'],l['w'],l['h'],'white','#537187',3,l['name']+' / Ячейка')
  text(labels,l['name'],l['text'],l['x'],l['y'],l['w'],l['h'],l['size'],l['bold'],l['align'])
 rect(labels,1220,339,640,1,'#AFC6D2',name='Разделитель / Легенда')
-text(labels,'Режим / Пояснение','Показан режим «Работа»',1620,291,250,25,16,align='RIGHT')
+text(labels,'Режим / Пояснение','Показан режим «Работа»',1220,299,350,25,16)
 for j,(c,t) in enumerate([('#31D63B','Открыт'),('#DCEAF0','Закрыт'),('#FFD644','Не определено')]):
  rect(labels,1220+j*205,531,14,14,c,'#456071',name='Легенда / '+t)
  text(labels,'Легенда / '+t,t,1243+j*205,526,182,25,16)

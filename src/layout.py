@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 (ROOT/'build').mkdir(exist_ok=True)
 routes=[]; junctions={}; equipment=[]; valves=[]; labels=[]; arrows=[]; pressure_sensors=[]
-COLORS={'raw':'#092D56','s1':'#2F7BB2','s2':'#79BEDD','s3':'#D8F5FB','drain':'#F06A55','wash':'#2E995D','air':'#A1C6D2'}
+COLORS={'raw':'#092D56','s1':'#2F7BB2','s2':'#79BEDD','s3':'#D8F5FB','drain':'#F06A55','wash':'#2E995D','air':'#A1C6D2','dose':'#32C45E'}
 def route(name,kind,pts): routes.append(dict(name=name,kind=kind,points=pts))
 def dot(x,y,kind): junctions[(x,y)]=kind
 def label(name,text,x,y,w=160,h=24,size=18,bold=False,align='LEFT',color=None):
@@ -22,9 +22,9 @@ def pressure(stage,side,kind,tap_x,tap_y,x,y):
  label(name+' / Обозначение','PE',x-10,y-10,20,20,10,True,'CENTER')
 
 # Global headers follow the three-stage drawing, with raw-water feed only at top.
-route('К3Н / Подача сверху','raw',[(130,116),(130,142)])
+route('К3Н / Подача сверху','raw',[(90,116),(90,142)])
 route('К3Н / Верхняя магистраль','raw',[(70,142),(785,142)])
-dot(130,142,'raw')
+dot(90,142,'raw')
 route('АО / Общая линия воздуха I ступени','air',[(414,115),(1385,115)])
 route('К4Н / I → II ступень','s1',[(70,485),(983,485)])
 route('К4Н / Спуск к II ступени','s1',[(108,485),(108,585),(956,585)])
@@ -83,18 +83,25 @@ for n,X,Y,start,end,kind,tag in [(1,70,310,142,485,'raw',[16,250,32,25]),(2,956,
  valve(f'Z{n}',f'Z{n}','Обводная линия / положение неопределённо',X,Y,'V','unknown',tag)
  dot(X,start,kind);dot(X,end,'s'+str(n))
 
-# Source-scale compressor pair connected to the common air manifold.
-equipment += [dict(name='К1',asset=2,x=1450,y=165,w=80,h=61),dict(name='К2',asset=2,x=1450,y=254,w=80,h=61)]
-route('АО / Коллектор компрессоров','air',[(1385,115),(1385,285)])
-route('К1 / Выход в общую трубу АО','air',[(1385,196),(1450,196)])
-route('К2 / Выход в общую трубу АО','air',[(1385,285),(1450,285)])
-dot(1385,115,'air');dot(1385,196,'air');dot(1385,285,'air')
+# One source-scale compressor connected to the air manifold.
+equipment.append(dict(name='К1',asset=2,x=1450,y=165,w=80,h=61))
+route('К1 / Выход в линию АО','air',[(1385,115),(1385,196),(1450,196)])
+dot(1385,115,'air')
 
-# Four pressure measurements: inlet, two shared interstage points, outlet.
+# Original dosing symbols; both discharge into raw water before the first filter.
+equipment += [dict(name='СД1',asset=8,x=1710,y=165,w=50,h=135),dict(name='СД2',asset=9,x=1820,y=165,w=50,h=135)]
+route('Дозирование / Общая линия в исходную воду','dose',[(116,142),(116,128),(1845,128)])
+route('СД1 / Выход в общую линию дозирования','dose',[(1735,165),(1735,128)])
+route('СД2 / Выход в общую линию дозирования','dose',[(1845,165),(1845,128)])
+dot(116,142,'raw');dot(1735,128,'dose');dot(1845,128,'dose')
+
+# Six pressure measurements: one at each stage inlet and outlet.
 # Pressure symbols are kept in free spaces beside the associated collectors.
 pressure(1,'Вход','raw',440,142,440,180)
-pressure(1,'Выход / Общий с входом II ступени','s1',405,485,405,447)
-pressure(2,'Выход / Общий с входом III ступени','s2',655,925,655,907)
+pressure(1,'Выход','s1',405,485,405,447)
+pressure(2,'Вход','s1',470,585,470,620)
+pressure(2,'Выход','s2',655,925,655,907)
+pressure(3,'Вход','s2',1400,585,1400,620)
 pressure(3,'Выход','s3',1585,925,1585,907)
 label('I ступень','I СТУПЕНЬ · К3Н → К4Н',224,83,420,20,18,True)
 label('II ступень','II СТУПЕНЬ · К4Н → К5Н',165,549,430,24,18,True)
@@ -103,17 +110,20 @@ label('К3Н / Наименование','К3Н · Исходная вода',12
 label('АО / Наименование','АО · Воздух',690,83,190,20,17)
 label('К8 / Наименование','К8',8,925,32,20,13,True)
 label('К8Н / Наименование','К8Н',8,950,32,20,13,True)
-label('Компрессоры / Заголовок','ОБЩАЯ ПАРА КОМПРЕССОРОВ',1220,83,580,20,18,True)
+label('Компрессор / Заголовок','КОМПРЕССОР',1220,83,380,20,18,True)
 label('К1 / Обозначение','К1',1545,181,60,25,20,True,'CENTER')
-label('К2 / Обозначение','К2',1545,270,60,25,20,True,'CENTER')
-label('Компрессоры / Примечание','Общая линия\nвоздуха АО',1610,205,250,50,18)
+label('Компрессор / Примечание','Линия воздуха АО',1220,245,380,24,18)
+label('Дозирование / Заголовок','ДОЗАТОРЫ',1650,83,250,20,18,True)
+label('СД1 / Обозначение','СД1',1705,307,60,24,18,True,'CENTER')
+label('СД2 / Обозначение','СД2',1815,307,60,24,18,True,'CENTER')
+label('Дозирование / Примечание','В исходную воду',1480,140,220,20,14,False,'CENTER')
 label('Затворы / Заголовок','ЗАТВОР XYZ: СТУПЕНЬ · ФИЛЬТР · ПОЗИЦИЯ',1220,354,630,26,18,True)
 label('Затворы / Общие назначения','1 — подача      2 — сброс сверху      3 — сброс снизу',1220,394,650,25,18)
 label('Затворы / Промывка','4 — промывная вода',1220,426,640,24,18)
 label('Затворы / I ступень','I ступень:  5 — воздух · 6 — выход',1220,458,640,24,18)
 label('Затворы / II–III ступени','II и III ступени:  5 — выход',1220,490,640,24,18)
 
-for kind,x,y,d in [('raw',130,130,'D'),('s1',135,485,'L'),('s1',125,585,'R'),('s2',964,925,'R'),('s2',1004,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',26,978,'R')]:arrow(kind,x,y,d)
+for kind,x,y,d in [('raw',90,130,'D'),('s1',135,485,'L'),('s1',125,585,'R'),('s2',964,925,'R'),('s2',1004,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',26,978,'R'),('dose',1610,128,'L')]:arrow(kind,x,y,d)
 
 # Compile pipe vectors. Horizontal segments draw first; vertical crossings use
 # explicit background-backed bridge arcs. Only registered junctions are joined.
@@ -161,14 +171,17 @@ for s in sorted(segments,key=lambda z:z['vertical']):
   color_segments.append(dict(a=a,b=b,kind=s['kind']))
  compiled.append(dict(name=s['name'],kind=s['kind'],d=d,parts=parts,masks=masks,bounds=[min(a[0],b[0])-14,min(a[1],b[1])-8,abs(a[0]-b[0])+28,abs(a[1]-b[1])+16]))
 
-# A connected pipe may change color only at a valve or equipment boundary.
+# Water color changes at valves/equipment; reagent has its own color up to injection.
 for (x,y),kind in junctions.items():
  connected=[]
  for seg in color_segments:
   (x0,y0),(x1,y1)=seg['a'],seg['b']
   if (x0==x1==x and min(y0,y1)<=y<=max(y0,y1)) or (y0==y1==y and min(x0,x1)<=x<=max(x0,x1)):
    connected.append(COLORS[seg['kind']])
- assert len(set(connected))<=1, ((x,y),connected)
+ if (x,y)==(116,142):
+  assert set(connected)=={COLORS['raw'],COLORS['dose']}, ((x,y),connected)
+ else:
+  assert len(set(connected))<=1, ((x,y),connected)
 
 data=dict(pipes=compiled,junctions=[dict(x=x,y=y,kind=k) for (x,y),k in junctions.items()],equipment=equipment,valves=valves,labels=labels,arrows=arrows,pressure_sensors=pressure_sensors,colors=COLORS,bridgeCount=bridge_count)
 assert len(valves)==51
