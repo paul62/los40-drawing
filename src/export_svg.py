@@ -73,7 +73,7 @@ for sensor in D['pressure_sensors']:
  n('path',dict(d=d,fill='none',stroke=D['colors'][sensor['kind']],stroke_width=2),group)
 
 eq=layer('02 / Оборудование','equipment')
-for e in D['equipment']:use(eq,e['asset'],e['x'],e['y'],e['name'])
+for e in D['equipment']:use(eq,e['asset'],e['x'],e['y'],e['name'],mirror=e.get('mirror',False))
 for sensor in D['pressure_sensors']:
  named(n('circle',dict(cx=sensor['x'],cy=sensor['y'],r=sensor['r'],fill='white',stroke='#4D6978',stroke_width=1.5),eq),sensor['name'])
 valves=layer('03 / Электрозатворы — 51','valves')
