@@ -73,7 +73,7 @@ for sensor in D['pressure_sensors']:
  n('path',dict(d=d,fill='none',stroke=D['colors'][sensor['kind']],stroke_width=2),group)
 
 eq=layer('02 / Оборудование','equipment')
-for e in D['equipment']:use(eq,e['asset'],e['x'],e['y'],e['name'],e['name'] in ['К1','К2'])
+for e in D['equipment']:use(eq,e['asset'],e['x'],e['y'],e['name'])
 for sensor in D['pressure_sensors']:
  named(n('circle',dict(cx=sensor['x'],cy=sensor['y'],r=sensor['r'],fill='white',stroke='#4D6978',stroke_width=1.5),eq),sensor['name'])
 valves=layer('03 / Электрозатворы — 51','valves')
@@ -87,11 +87,11 @@ labels=layer('04 / Подписи','labels')
 for l in D['labels']:
  if l['name'].endswith(' / Номер'):rect(labels,l['x'],l['y'],l['w'],l['h'],'white','#537187',3,l['name']+' / Ячейка')
  text(labels,l['name'],l['text'],l['x'],l['y'],l['w'],l['h'],l['size'],l['bold'],l['align'])
-rect(labels,1220,339,640,1,'#AFC6D2',name='Разделитель / Легенда')
-text(labels,'Режим / Пояснение','Показан режим «Работа»',1220,299,350,25,16)
+rect(labels,120,384,550,1,'#AFC6D2',name='Разделитель / Легенда')
+text(labels,'Режим / Пояснение','Показан режим «Работа»',120,272,205,25,16)
 for j,(c,t) in enumerate([('#31D63B','Открыт'),('#DCEAF0','Закрыт'),('#FFD644','Не определено')]):
- rect(labels,1220+j*205,531,14,14,c,'#456071',name='Легенда / '+t)
- text(labels,'Легенда / '+t,t,1243+j*205,526,182,25,16)
+ rect(labels,365+j*108,443,14,14,c,'#456071',name='Легенда / '+t)
+ text(labels,'Легенда / '+t,t,384+j*108,439,123,21,14)
 
 ui=layer('05 / Полосы панели','panel')
 rect(ui,0,0,1920,81,'url(#navy)',name='Верхняя полоса')
