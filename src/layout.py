@@ -83,16 +83,12 @@ for n,X,Y,start,end,kind,tag in [(1,750,310,142,485,'raw',[696,250,32,25]),(2,95
  valve(f'Z{n}',f'Z{n}','Обводная линия / положение неопределённо',X,Y,'V','unknown',tag)
  dot(X,start,kind);dot(X,end,'s'+str(n))
 
-# One source-scale compressor connected to the air manifold.
-equipment.append(dict(name='К1',asset=2,x=1810,y=165,w=80,h=61,mirror=True))
-route('К1 / Выход в линию АО','air',[(1810,196),(1770,196),(1770,115)])
-
 # Both dosing units discharge into raw water before the first filter.
-equipment += [dict(name='СД1',asset=8,x=1770,y=285,w=50,h=135),dict(name='СД2',asset=9,x=1840,y=285,w=50,h=135)]
-route('Дозирование / Общая линия в исходную воду','dose',[(710,142),(710,105),(1907,105),(1907,269),(1795,269)])
-route('СД1 / Выход в общую линию дозирования','dose',[(1795,285),(1795,269)])
-route('СД2 / Выход в общую линию дозирования','dose',[(1865,285),(1865,269)])
-dot(710,142,'raw');dot(1795,269,'dose');dot(1865,269,'dose')
+equipment += [dict(name='СД1',asset=8,x=570,y=205,w=50,h=135),dict(name='СД2',asset=9,x=635,y=205,w=50,h=135)]
+route('Дозирование / Общая линия в исходную воду','dose',[(595,171),(710,171),(710,142)])
+route('СД1 / Выход в общую линию дозирования','dose',[(595,205),(595,171)])
+route('СД2 / Выход в общую линию дозирования','dose',[(660,205),(660,171)])
+dot(710,142,'raw');dot(595,171,'dose');dot(660,171,'dose')
 
 # Six pressure measurements: one at each stage inlet and outlet.
 # Pressure symbols are kept in free spaces beside the associated collectors.
@@ -109,11 +105,10 @@ label('К3Н / Наименование','К3Н',635,83,55,20,14,True)
 label('АО / Наименование','АО',1460,83,190,20,17)
 label('К8 / Наименование','К8',8,925,32,20,13,True)
 label('К8Н / Наименование','К8Н',8,950,32,20,13,True)
-label('К1 / Обозначение','К1',1820,231,60,25,20,True,'CENTER')
-label('СД1 / Обозначение','СД1',1765,425,60,24,18,True,'CENTER')
-label('СД2 / Обозначение','СД2',1835,425,60,24,18,True,'CENTER')
+label('СД1 / Обозначение','СД1',565,345,60,24,18,True,'CENTER')
+label('СД2 / Обозначение','СД2',630,345,60,24,18,True,'CENTER')
 
-for kind,x,y,d in [('raw',660,130,'D'),('s1',135,485,'L'),('s1',125,585,'R'),('s2',964,925,'R'),('s2',1004,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',26,978,'R'),('dose',810,105,'L')]:arrow(kind,x,y,d)
+for kind,x,y,d in [('raw',660,130,'D'),('s1',135,485,'L'),('s1',125,585,'R'),('s2',964,925,'R'),('s2',1004,585,'R'),('s3',1898,925,'R'),('drain',68,951,'L'),('wash',26,978,'R'),('dose',686,171,'R'),('air',1758,115,'L')]:arrow(kind,x,y,d)
 
 # Compile pipe vectors. Horizontal segments draw first; vertical crossings use
 # explicit background-backed bridge arcs. Only registered junctions are joined.
