@@ -87,11 +87,38 @@ labels=layer('04 / Подписи','labels')
 for l in D['labels']:
  if l['name'].endswith(' / Номер'):rect(labels,l['x'],l['y'],l['w'],l['h'],'white','#537187',3,l['name']+' / Ячейка')
  text(labels,l['name'],l['text'],l['x'],l['y'],l['w'],l['h'],l['size'],l['bold'],l['align'])
-rect(labels,120,384,550,1,'#AFC6D2',name='Разделитель / Легенда')
-text(labels,'Режим / Пояснение','Показан режим «Работа»',120,272,205,25,16)
-for j,(c,t) in enumerate([('#31D63B','Открыт'),('#DCEAF0','Закрыт'),('#FFD644','Не определено')]):
- rect(labels,365+j*108,443,14,14,c,'#456071',name='Легенда / '+t)
- text(labels,'Легенда / '+t,t,384+j*108,439,123,21,14)
+legend=n('g',parent=labels)
+named(legend,'Условные обозначения')
+rect(legend,112,177,540,273,'#EFF9FC','#AFC6D2',3,'Рамка')
+text(legend,'Заголовок','УСЛОВНЫЕ ОБОЗНАЧЕНИЯ',124,187,516,28,17,True,'CENTER')
+rect(legend,344,226,1,197,'#AFC6D2',name='Разделитель')
+for j,(code,description) in enumerate([
+ ('К1','Компрессор'),
+ ('СД1, СД2','Дозаторы'),
+ ('PE','Датчик давления'),
+ ('Z1–Z3','Байпасные затворы'),
+]):
+ y=226+j*26
+ text(legend,code,code,128,y,72,24,14,True)
+ text(legend,description,description,202,y,136,24,14)
+for j,(kind,description) in enumerate([
+ ('raw','Исходная вода'),
+ ('s1','Вода после I ступени'),
+ ('s2','Вода после II ступени'),
+ ('s3','Очищенная вода'),
+ ('drain','Сброс'),
+ ('wash','Промывочная вода'),
+ ('air','Воздух'),
+ ('dose','Раствор гипохлорита натрия'),
+]):
+ y=237+j*25
+ for width,color in [(7,'#4D6978'),(4,D['colors'][kind])]:
+  n('path',dict(d=f'M359 {y}H396',stroke=color,stroke_width=width),legend)
+ text(legend,description,description,407,y-11,235,22,15)
+for j,(color,state) in enumerate([('#31D63B','Открыт'),('#DCEAF0','Закрыт'),('#FFD644','Не определено')]):
+ y=345+j*26
+ rect(legend,128,y,13,13,color,'#456071',name=state)
+ text(legend,state,state,150,y-5,150,23,14)
 
 ui=layer('05 / Полосы панели','panel')
 rect(ui,0,0,1920,81,'url(#navy)',name='Верхняя полоса')
